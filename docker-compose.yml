@@ -1,0 +1,61 @@
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: postgres_bauk
+    environment:
+      POSTGRES_USER: myuser
+      POSTGRES_PASSWORD: mypwd
+      POSTGRES_DB: mydb
+    volumes:
+      - ./backend/database/database.sql:/docker-entrypoint-initdb.d/init.sql
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: backend_app_bauk
+    restart: always
+    depends_on:
+      - db
+    environment:
+      DATABASE_URL: postgres://myuser:mypwd@db:5432/mydb
+      PYTHONPATH: /app/src
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+    working_dir: /app/src
+    command: ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"]
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    container_name: frontend_app_bauk
+    restart: always
+    ports:
+      - "5173:3000"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:
+# services:
+#   db:
+#     image: postgres:15-alpine
+#     container_name: postgres_bauk
+#     environment:
+#       POSTGRES_USER: myuser
+#       POSTGRES_PASSWORD: mypwd
+#       POSTGRES_DB: mydb
+#     volumes:
+#       - ./backend/database/database.sql:/docker-entrypoint-initdb.d/init.sql
+#       - pgdata:/var/lib/postgresql/data
+#     ports:
+#       - "5432:5432"
+
+# volumes:
+#   pgdata:
